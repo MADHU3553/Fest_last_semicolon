@@ -97,7 +97,13 @@ function Challenge({me,game,gRecv,recv,now,tok,apply,refresh}){
       <div class=${'timer mono '+cls} role="timer" title="Time left for the whole game">${fmt(left)}</div>
     </div>
     
-    <div class="who"><span class="badge disp">${SYM[q.tier]} ${q.tierName}</span><span class="badge disp">${q.lang}</span>Question ${q.n} of 10 · ${q.points} pts · Score ${me.score}</div>
+  <div class="who">
+  <span class="badge disp">${me.name}</span>
+  <span class="badge disp">${me.reg}</span>
+  <span class="badge disp">${SYM[q.tier]} ${q.tierName}</span>
+  <span class="badge disp">${q.lang}</span>
+  Question ${q.n} of 10 · ${q.points} pts · Score ${me.score}
+  </div>
     ${toast&&html`<div class=${'fb '+(toast.ok?'ok':'no2')} role="status">Question ${me.answers.length}: ${toast.ok?'Correct. +'+toast.points+' points.':'Incorrect. No points.'}</div>`}
     <div class="q"><h2 class="disp">${q.title}</h2><p>${q.statement}</p>
       <p class="mono" style=${{fontSize:13,marginTop:-6}}>Example input: ${q.example.input} → output: ${q.example.output}</p></div>
@@ -115,40 +121,213 @@ function Challenge({me,game,gRecv,recv,now,tok,apply,refresh}){
   </div>`;
 }
 
-function Final({me}){
-  const closed=me.status==='closed',msg=me.accuracy===100?'Flawless. Every line in its place.':me.accuracy>=70?'Strong run.':me.accuracy>=40?'Decent effort.':'Tough game. Review the basics and come back stronger.';
-  return html`<div class="stage"><${Syms}/><h2 class="disp unl">${closed?'Event closed':me.timedOut?'Time is up':'Game over'}</h2>
+
+
+function Final({me,onNext}){
+  const closed=me.status==='closed';
+  const msg=me.accuracy===100
+    ?'Flawless. Every line in its place.'
+    :me.accuracy>=70
+    ?'Strong run.'
+    :me.accuracy>=40
+    ?'Decent effort.'
+    :'Tough game. Review the basics and come back stronger.';
+
+  return html`<div class="stage">
+    <${Syms}/>
+    <h2 class="disp unl">${closed?'Event closed':me.timedOut?'Time is up':'Game over'}</h2>
     <div class="done">${me.name} · ${me.reg}</div>
-    <div class="stats"><div class="stat"><b>${me.score}/${MAX}</b><span>Total score</span></div><div class="stat"><b>${me.correct}/10</b><span>Correct</span></div>
-      <div class="stat"><b>${me.accuracy}%</b><span>Accuracy</span></div><div class="stat"><b class="mono" style=${{fontSize:24}}>${fmt(me.seconds)}</b><span>Time taken</span></div></div>
-    <div class="rounds">${Array.from({length:10},(_,i)=>{const a=me.answers[i];const c=a?(a.ok?'var(--ok)':'var(--bad)'):'var(--line)';return html`<span key=${i} style=${{color:c,borderColor:c}}>${i+1}</span>`})}</div>
-    <p>${msg}</p><div class="note">Your result is saved on the organisers' server. Rankings are announced by the organisers.</div></div>`;
+
+    <div class="stats">
+      <div class="stat"><b>${me.score}/${MAX}</b><span>Total score</span></div>
+      <div class="stat"><b>${me.correct}/10</b><span>Correct</span></div>
+      <div class="stat"><b>${me.accuracy}%</b><span>Accuracy</span></div>
+      <div class="stat">
+        <b class="mono" style=${{fontSize:24}}>${fmt(me.seconds)}</b>
+        <span>Time taken</span>
+      </div>
+    </div>
+
+    <div class="rounds">
+      ${Array.from({length:10},(_,i)=>{
+        const a=me.answers[i];
+        const c=a?(a.ok?'var(--ok)':'var(--bad)'):'var(--line)';
+        return html`<span key=${i} style=${{color:c,borderColor:c}}>${i+1}</span>`;
+      })}
+    </div>
+
+    <p>${msg}</p>
+    <div class="note">
+      Your result is saved on the organisers' server.
+      Rankings are announced by the organisers.
+    </div>
+
+    <button
+      class="btn"
+      type="button"
+      onClick=${onNext}
+    >
+      NEXT PARTICIPANT
+    </button>
+  </div>`;
 }
 
+
+
+
+
 function Game(){
-  const[tok,setTok]=useState(()=>localStorage.getItem('fs_token')||''),[me,setMe]=useState(null),[recv,setRecv]=useState(0),[game,setGame]=useState(null),[gRecv,setGRecv]=useState(0);
+  const[tok,setTok]=useState(()=>localStorage.getItem('fs_token')||''),
+       [me,setMe]=useState(null),
+       [recv,setRecv]=useState(0),
+       [game,setGame]=useState(null),
+       [gRecv,setGRecv]=useState(0);
+
   const now=useNow();
-  const keep=g=>setGame(prev=>!prev||(g.serverTime||0)>=(prev.serverTime||0)?g:prev); // never let an older light state overwrite a newer one
-  const apply=j=>{setMe(j);setRecv(Date.now());keep(j.game);setGRecv(Date.now())};
-  const refresh=async()=>{if(!tok)return;const r=await api('GET','/api/me',null,tok);if(r.s===401){localStorage.removeItem('fs_token');setTok('');setMe(null)}else if(r.s===200)apply(r.j)};
-  useEffect(()=>{if(!tok)return;refresh();const t=setInterval(refresh,1500);return()=>clearInterval(t)},[tok]);
-  useEffect(()=>{const es=new EventSource('/api/stream');es.onmessage=e=>{keep(JSON.parse(e.data));setGRecv(Date.now())};return()=>es.close()},[]);
-  useEffect(()=>{const t=setInterval(async()=>{const r=await api('GET','/api/state');if(r.s===200){keep(r.j);setGRecv(Date.now())}},1000);return()=>clearInterval(t)},[]); // backup for proxies that buffer the live stream
+
+  const keep=g=>setGame(prev=>
+    !prev||(g.serverTime||0)>=(prev.serverTime||0)?g:prev
+  );
+
+  const apply=j=>{
+    setMe(j);
+    setRecv(Date.now());
+    keep(j.game);
+    setGRecv(Date.now());
+  };
+
+  const clearParticipantSession=()=>{
+    localStorage.removeItem('fs_token');
+    setTok('');
+    setMe(null);
+    setGame(null);
+    setRecv(0);
+    setGRecv(0);
+  };
+
+  const refresh=async()=>{
+    if(!tok)return;
+
+    const r=await api('GET','/api/me',null,tok);
+
+    if(r.s===401){
+      clearParticipantSession();
+      return;
+    }
+
+    if(r.s===200){
+      const participant=r.j.me||r.j;
+
+      if(
+        participant.status==='completed' ||
+        participant.status==='closed'
+      ){
+        clearParticipantSession();
+        return;
+      }
+
+      apply(r.j);
+    }
+  };
+
+  useEffect(()=>{
+    if(!tok)return;
+
+    refresh();
+
+    const t=setInterval(refresh,1500);
+
+    return ()=>clearInterval(t);
+  },[tok]);
+
+  useEffect(()=>{
+    const es=new EventSource('/api/stream');
+
+    es.onmessage=e=>{
+      keep(JSON.parse(e.data));
+      setGRecv(Date.now());
+    };
+
+    return ()=>es.close();
+  },[]);
+
+  useEffect(()=>{
+    const t=setInterval(async()=>{
+      const r=await api('GET','/api/state');
+
+      if(r.s===200){
+        keep(r.j);
+        setGRecv(Date.now());
+      }
+    },1000);
+
+    return ()=>clearInterval(t);
+  },[]);
+
   async function register(name,reg){
     const r=await api('POST','/api/register',{name,reg});
-    if(r.s===201||r.s===200){localStorage.setItem('fs_token',r.j.token);setTok(r.j.token);apply(r.j.me);return''}
-    if(r.j&&r.j.error==='ALREADY_PLAYED')return 'This registration number has already played. Each participant can play only once.';
+
+    if(r.s===201||r.s===200){
+      localStorage.setItem('fs_token',r.j.token);
+      setTok(r.j.token);
+      apply(r.j.me);
+      return '';
+    }
+
+    if(r.j&&r.j.error==='ALREADY_PLAYED')
+      return 'This registration number has already played. Each participant can play only once.';
+
     const er=r.j&&r.j.error;
-    if(er==='INVALID_NAME')return 'Enter your full name (at least 2 characters).';
-    if(er==='INVALID_REG')return 'Registration number must be 3 to 30 characters: letters and numbers, with - / _ . allowed (for example 22CS001).';
-    return r.j&&r.j.error==='REG_ALREADY_REGISTERED'?'This registration number is already playing under a different name. Enter the exact name you registered with, or ask the organiser.':r.s===0?'Cannot reach the server.':'Enter a valid name and registration number.';
+
+    if(er==='INVALID_NAME')
+      return 'Enter your full name (at least 2 characters).';
+
+    if(er==='INVALID_REG')
+      return 'Registration number must be 3 to 30 characters: letters and numbers, with - / _ . allowed (for example 22CS001).';
+
+    return r.j&&r.j.error==='REG_ALREADY_REGISTERED'
+      ?'This registration number is already playing under a different name. Enter the exact name you registered with, or ask the organiser.'
+      :r.s===0
+        ?'Cannot reach the server.'
+        :'Enter a valid name and registration number.';
   }
-  const start=async()=>{const r=await api('POST','/api/start',null,tok);r.s===200?apply(r.j):refresh()};
-  if(!tok)return html`<${Welcome} onRegister=${register}/>`;
-  if(!me||!game)return html`<div class="stage"><div class="done disp">Loading…</div></div>`;
-  if(me.status==='registered')return game.status==='closed'?html`<${Final} me=${{...me,status:'closed'}}/>`:html`<${SetScreen} me=${me} game=${game} onStart=${start}/>`;
-  if(me.status!=='active')return html`<${Final} me=${me}/>`;
-  if(me.question)return html`<${Challenge} me=${me} game=${game} gRecv=${gRecv} recv=${recv} now=${now} tok=${tok} apply=${apply} refresh=${refresh}/>`;
+
+  const start=async()=>{
+    const r=await api('POST','/api/start',null,tok);
+    r.s===200?apply(r.j):refresh();
+  };
+
+  if(!tok)
+    return html`<${Welcome} onRegister=${register}/>`;
+
+  if(!me||!game)
+    return html`<div class="stage"><div class="done disp">Loading…</div></div>`;
+
+  if(me.status==='registered'){
+    if(game.status==='closed'){
+      return html`<${Final} me=${{...me,status:'closed'}} onNext=${clearParticipantSession}/>`;
+    }
+
+    return html`<${SetScreen} me=${me} game=${game} onStart=${start}/>`;
+  }
+
+  if(me.status!=='active'){
+    return html`<${Final} me=${me} onNext=${clearParticipantSession}/>`;
+  }
+
+  if(me.question){
+    return html`<${Challenge}
+      me=${me}
+      game=${game}
+      gRecv=${gRecv}
+      recv=${recv}
+      now=${now}
+      tok=${tok}
+      apply=${apply}
+      refresh=${refresh}
+    />`;
+  }
+
   return html`<div class="stage"><div class="done disp">Loading…</div></div>`;
 }
 
