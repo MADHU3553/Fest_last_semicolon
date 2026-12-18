@@ -92,11 +92,11 @@ function Challenge({me,game,gRecv,recv,now,tok,apply,refresh}){
     ${game.status==='paused'&&html`<div class="redov" style=${{background:'rgba(60,40,0,.4)',boxShadow:'inset 0 0 160px rgba(255,176,32,.5)'}}><b>EVENT PAUSED</b></div>`}
     ${!look&&left<=10&&html`<div class="flash"></div>`}
     <div class="top">
-      <div><strong class="disp">The Final Semicolon</strong><div class="who">${me.name} · ${me.reg}</div></div>
+      <div><strong class="disp">The Final Semicolon</strong></div>
       <${Light} game=${game} gRecv=${gRecv} now=${now}/>
       <div class=${'timer mono '+cls} role="timer" title="Time left for the whole game">${fmt(left)}</div>
     </div>
-    <div class="bar"><i style=${{width:(me.qi/10*100)+'%'}}></i></div>
+    
     <div class="who"><span class="badge disp">${SYM[q.tier]} ${q.tierName}</span><span class="badge disp">${q.lang}</span>Question ${q.n} of 10 · ${q.points} pts · Score ${me.score}</div>
     ${toast&&html`<div class=${'fb '+(toast.ok?'ok':'no2')} role="status">Question ${me.answers.length}: ${toast.ok?'Correct. +'+toast.points+' points.':'Incorrect. No points.'}</div>`}
     <div class="q"><h2 class="disp">${q.title}</h2><p>${q.statement}</p>

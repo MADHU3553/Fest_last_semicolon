@@ -99,12 +99,43 @@ a.btn:hover{border-color:var(--red)}
 body.arena .bgimg{display:block;position:fixed;inset:0;z-index:-2;background:linear-gradient(rgba(6,3,4,.3),rgba(6,3,4,.66)),radial-gradient(ellipse 70% 40% at 50% -5%,rgba(225,29,63,.22),transparent 70%),url(/arena.jpg) center bottom/cover no-repeat}
 body.arena{background:var(--bg)}
 
-.lightbox{position:relative;display:inline-block;vertical-align:bottom;margin-top:68px}
-.lightbox .doll{position:absolute;left:50%;bottom:calc(100% - 2px);width:64px;height:auto;transform:translateX(-50%);pointer-events:none;user-select:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.65));z-index:0}
-.lightbox .doll.b{display:none}.lightbox.red .doll.f{display:none}.lightbox.red .doll.b{display:block}
+/* Larger doll with enough space above the light indicator */
+.lightbox {
+  position: relative;
+  display: inline-block;
+  vertical-align: bottom;
+  margin-top: 125px;
+}
+
+.lightbox .doll {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 2px);
+  height: auto;
+  transform: translateX(-50%);
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 3px 8px rgba(0,0,0,.75));
+  z-index: 0;
+}
+
+.lightbox .doll.b { display: none; }
+.lightbox.red .doll.f { display: none; }
+.lightbox.red .doll.b { display: block; }
 .lightbox .pill{position:relative;z-index:1}
 
 body.arena{--text:#fff;--mute:#f0e2e6;text-shadow:0 1px 3px rgba(0,0,0,.9)}
 body.arena .card,body.arena .card *,body.arena .editor *,body.arena .tw *,body.arena .modal *,body.arena .pill,body.arena button,body.arena .fb,body.arena .stat *,body.arena input,body.arena select{text-shadow:none}
 body.arena .stage h2,body.arena h1{text-shadow:0 0 22px rgba(225,29,63,.75),0 2px 4px rgba(0,0,0,.9)}
 body.arena .rules li,body.arena .tiers div{color:#f3e7ea}
+/* INCREASE DOLL SIZE */
+.lightbox {
+    position: relative;
+    margin-top: 180px;
+}
+
+.lightbox .doll {
+    width: clamp(130px, 12vw, 170px);
+    height: auto;
+    max-width: none;
+}
