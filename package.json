@@ -1,0 +1,15 @@
+{
+  "name": "the-final-semicolon-server",
+  "version": "5.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/server.js",
+    "vendor": "node scripts/vendor.mjs",
+    "test:render": "node test/render-smoke.mjs",
+    "check": "node --check server/server.js && node --check public/app.js",
+    "verify:questions": "node test/verify-questions.mjs",
+    "test": "node test/integration.mjs"
+  }
+}
