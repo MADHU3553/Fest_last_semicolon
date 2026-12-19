@@ -6,13 +6,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Oswald:wght@500;700&family=Space+Grotesk:wght@400;500;700&display=swap">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E;%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/styles.css?v=20261219b">
 </head>
 <body>
-<div class="bgimg" aria-hidden="true"></div>
-<div class="bgfx" aria-hidden="true"><i>○</i><i>△</i><i>□</i></div>
+<div class="bgimg" aria-hidden="true">
+  <div class="arena-scene">
+    <img class="arena-bg" src="/arena.jpg" alt="" draggable="false">
+    <div class="arena-sand-ext">
+      <img src="/arena.jpg" alt="" draggable="false">
+    </div>
+    <div class="arena-shade"></div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <filter id="wall-wear" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.065" numOctaves="3" seed="7" result="noise"/>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+      </defs>
+    </svg>
+    <div class="arena-walls">
+      <svg class="wall-icon w-circle" viewBox="0 0 100 100"><circle cx="50" cy="50" r="36"/></svg>
+      <svg class="wall-icon w-tri" viewBox="0 0 100 100"><polygon points="50,14 88,82 12,82"/></svg>
+      <svg class="wall-icon w-sq" viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64"/></svg>
+      <svg class="wall-icon w-x" viewBox="0 0 100 100"><line x1="20" y1="20" x2="80" y2="80"/><line x1="80" y1="20" x2="20" y2="80"/></svg>
+    </div>
+    <div class="arena-doll">
+      <img class="doll f" src="/doll-front.png" alt="" draggable="false">
+      <img class="doll b" src="/doll-back.png" alt="" draggable="false">
+    </div>
+  </div>
+</div>
+<div class="bgfx" aria-hidden="true"></div>
 <div id="root"></div>
 <noscript>This game needs JavaScript.</noscript>
-<script src="/loader.js"></script>
+<script src="/loader.js?v=20261219b"></script>
 </body>
 </html>
