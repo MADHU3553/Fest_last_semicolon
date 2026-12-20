@@ -22,6 +22,7 @@ const pwOk = s => { const h = scryptSync(String(s || ''), salt, 32); return timi
 // ---------- persistence (MongoDB Atlas when MONGODB_URI is set, atomic JSON file fallback for local/tests)
 const MONGODB_URI = (process.env.MONGODB_URI || '').trim();
 const MONGODB_DB = (process.env.MONGODB_DB || 'final_semicolon').trim();
+const SHEET_WEBHOOK = (process.env.GOOGLE_SHEET_WEBHOOK_URL || '').trim();
 const AUTO_START = process.env.AUTO_START === '1';
 let mongoClient = null, mongoCol = null, writeChain = Promise.resolve();
 let db = { participants: {}, game: { status: 'lobby', light: 'green', auto: true, greenSec: 20, redSec: 8, penaltySec: 5, lightSince: 0, lightEndsAt: 0, pausedAt: 0, pausedTotal: 0 } };
@@ -48,7 +49,10 @@ function saveNow() {
   const data = JSON.stringify(db);
   if (mongoCol) {
     const snap = JSON.parse(data);
-    writeChain = writeChain.then(() => mongoCol.replaceOne({ _id: 'state' }, { _id: 'state', db: snap, updatedAt: new Date() }, { upsert: true })).catch(e => console.error('MongoDB save failed:', e.message));
+    writeChain = writeChain.then(() => mongoCol.replaceOne({ _id: 'state' }, { _id: 'state', db: snap, updatedAt: new Date() }, { upsert: true })).catch(e => {
+      console.error('MongoDB save failed:', e.message);
+      syncToSheet(Object.values(db.participants).map(p => sheetRow(p, 'db_fallback'))).catch(() => {});
+    });
   }
   try { mkdirSync(path.dirname(DATA_FILE), { recursive: true }); const tmp = DATA_FILE + '.tmp'; writeFileSync(tmp, data); renameSync(tmp, DATA_FILE) }
   catch (e) {
@@ -123,7 +127,7 @@ function grade(p, auto) {
   const q = qOf(p), t = TIERS[q.tier], cum = Math.round(Math.min(LIMIT, elapsed(p)) / 1000), ok = check(p.order, q);
   p.answers.push({ id: q.id, tier: q.tier, ok, points: ok ? t.points : 0, seconds: cum - lastCum(p), cum, auto: !!auto, at: Date.now() });
 }
-function finish(p, status, cum) { p.status = status; p.completedAt = Date.now(); p.finishSec = cum != null ? cum : lastCum(p); p.order = []; delete p.customLight; save() }
+function finish(p, status, cum) { p.status = status; p.completedAt = Date.now(); p.finishSec = cum != null ? cum : lastCum(p); p.order = []; delete p.customLight; save(); syncToSheet(sheetRow(p, status)).catch(() => {}) }
 function submitCurrent(p) { grade(p, false); if (p.qi === NQ - 1) finish(p, 'completed'); else { p.qi++; p.order = shuffled(qOf(p)); save() } } // no way back to a submitted question
 function settle(p) { // time up: grade the current arrangement, leave the rest unanswered, end the game
   if (p.status !== 'active' || elapsed(p) < LIMIT) return false;
@@ -137,6 +141,35 @@ function meView(p) {
 }
 function adminRow(p) { const t = totals(p); return { id: p.id, name: p.name, reg: p.reg, college: p.college || '', branch: p.branch || '', email: p.email || '', mobile: p.mobile || '', playerNo: p.playerNo || '456', set: p.set, status: p.status, qi: p.qi, finished: p.finishSec != null, penaltySec: p.penaltyTotal || 0, timedOut: !!p.timedOut, registeredAt: p.registeredAt, startedAt: p.startedAt || null, completedAt: p.completedAt || null, ...t, questions: p.answers.map(a => ({ id: a.id, ok: a.ok, points: a.points, seconds: a.seconds, auto: a.auto })) } }
 const ranked = () => Object.values(db.participants).filter(p => p.status !== 'registered').map(adminRow).sort((a, b) => b.score - a.score || (b.finished - a.finished) || a.seconds - b.seconds || a.registeredAt - b.registeredAt).map((r, i) => ({ ...r, rank: i + 1 }));
+function sheetRow(p, event = 'update') {
+  const r = adminRow(p);
+  const rank = ranked().find(x => x.id === p.id)?.rank || '';
+  return {
+    event, updatedAt: new Date().toISOString(), rank, playerNo: r.playerNo, name: r.name, reg: r.reg,
+    college: r.college, branch: r.branch, email: r.email, mobile: r.mobile, set: r.set, status: r.status,
+    score: r.score, correct: r.correct, accuracy: r.accuracy, seconds: r.seconds, penaltySec: r.penaltySec,
+    timedOut: !!r.timedOut, startedAt: r.startedAt ? new Date(r.startedAt).toISOString() : '',
+    completedAt: r.completedAt ? new Date(r.completedAt).toISOString() : '',
+    answers: r.questions.map((q, i) => `Q${i + 1}:${q.ok ? q.points : 0}`).join(' | ')
+  };
+}
+async function syncToSheet(rows) {
+  if (!SHEET_WEBHOOK) return { ok: false, skipped: true };
+  const list = Array.isArray(rows) ? rows : [rows];
+  if (!list.length) return { ok: true, count: 0 };
+  try {
+    const r = await fetch(SHEET_WEBHOOK, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'upsert', rows: list }),
+      signal: AbortSignal.timeout(8000)
+    });
+    return { ok: r.ok, status: r.status, count: list.length };
+  } catch (e) {
+    console.error('Google Sheet sync failed:', e.message);
+    return { ok: false, error: e.message };
+  }
+}
 
 // ---------- http helpers
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' };
@@ -202,6 +235,12 @@ const server = http.createServer(async (req, res) => {
         for (const r of ranked()) rows.push([r.rank, r.playerNo, r.name, r.reg, r.college, r.branch, r.email, r.mobile, r.set, r.status, r.score, r.correct, r.accuracy, r.seconds, r.penaltySec, r.startedAt ? new Date(r.startedAt).toISOString() : '', r.completedAt ? new Date(r.completedAt).toISOString() : '', ...Array.from({ length: NQ }, (_, i) => r.questions[i] ? r.questions[i].points : '')]);
         res.writeHead(200, { ...SEC, 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="final_semicolon_results.csv"' }); return res.end(rows.map(r => r.map(csvCell).join(',')).join('\n'));
       }
+      if (p === '/api/admin/sync-sheet' && m === 'POST') {
+        if (!SHEET_WEBHOOK) return send(res, 400, { error: 'SHEET_NOT_CONFIGURED' });
+        const all = Object.values(db.participants).map(x => sheetRow(x, 'manual_sync'));
+        const out = await syncToSheet(all);
+        return out.ok ? send(res, 200, { ok: true, count: all.length }) : send(res, 502, { error: 'SHEET_SYNC_FAILED', detail: out.error || ('HTTP ' + out.status) });
+      }
       if (p === '/api/admin/game' && m === 'POST') {
         const b = await body(req), g = G(), a = b.action;
         if (a === 'start' && g.status === 'lobby') { g.status = 'running'; setLight('green', g.greenSec) }
@@ -239,7 +278,7 @@ const server = http.createServer(async (req, res) => {
       const cnt = Object.fromEntries(Object.keys(SETS).map(k => [k, 0])); for (const x of Object.values(db.participants)) cnt[x.set]++;
       const min = Math.min(...Object.values(cnt)), pool = Object.keys(cnt).filter(k => cnt[k] === min);
       const np = { id: randomUUID(), token: randomBytes(24).toString('hex'), name, reg, college, branch, email, mobile, playerNo: nextPlayerNo(), set: pool[Math.floor(Math.random() * pool.length)], status: 'registered', registeredAt: Date.now(), qi: 0, answers: [] };
-      db.participants[np.id] = np; byToken.set(np.token, np); save(); return send(res, 201, { token: np.token, me: meView(np) });
+      db.participants[np.id] = np; byToken.set(np.token, np); save(); syncToSheet(sheetRow(np, 'registered')).catch(() => {}); return send(res, 201, { token: np.token, me: meView(np) });
     }
     const me = participant(req);
     if (p.startsWith('/api/') && !me) return send(res, 401, { error: 'UNAUTHORIZED' });
