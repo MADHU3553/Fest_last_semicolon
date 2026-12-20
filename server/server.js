@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync, statSyn
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MongoClient } from 'mongodb';
 import { SETS, TIERS, GAME_SECONDS, check } from './questions.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -18,28 +19,36 @@ if (!process.env.ADMIN_PASSWORD) console.warn('WARNING: ADMIN_PASSWORD not set; 
 const salt = randomBytes(16), pwHash = scryptSync(ADMIN_PASSWORD, salt, 32);
 const pwOk = s => { const h = scryptSync(String(s || ''), salt, 32); return timingSafeEqual(h, pwHash) };
 
-// ---------- persistence (atomic JSON file + optional Upstash Redis REST for free-tier cloud hosts)
-const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '');
-const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
-const REDIS_KEY = process.env.REDIS_KEY || 'final_semicolon:db';
+// ---------- persistence (MongoDB Atlas when MONGODB_URI is set, atomic JSON file fallback for local/tests)
+const MONGODB_URI = (process.env.MONGODB_URI || '').trim();
+const MONGODB_DB = (process.env.MONGODB_DB || 'final_semicolon').trim();
+const AUTO_START = process.env.AUTO_START === '1';
+let mongoClient = null, mongoCol = null, writeChain = Promise.resolve();
 let db = { participants: {}, game: { status: 'lobby', light: 'green', auto: true, greenSec: 20, redSec: 8, penaltySec: 5, lightSince: 0, lightEndsAt: 0, pausedAt: 0, pausedTotal: 0 } };
-if (REDIS_URL && REDIS_TOKEN) {
+if (MONGODB_URI) {
   try {
-    const r = await fetch(`${REDIS_URL}/get/${encodeURIComponent(REDIS_KEY)}`, { headers: { Authorization: `Bearer ${REDIS_TOKEN}` } });
-    const j = await r.json();
-    if (j && j.result) db = JSON.parse(j.result);
-  } catch (e) { console.error('Could not load Redis state:', e.message) }
+    mongoClient = new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 8000 });
+    await mongoClient.connect();
+    mongoCol = mongoClient.db(MONGODB_DB).collection('app_state');
+    const doc = await mongoCol.findOne({ _id: 'state' });
+    if (doc && doc.db) db = doc.db;
+    console.log('Connected to MongoDB Atlas (' + MONGODB_DB + ')');
+  } catch (e) { console.error('MongoDB connection failed:', e.message); process.exit(1) }
 } else {
   try { if (existsSync(DATA_FILE)) db = JSON.parse(readFileSync(DATA_FILE, 'utf8')) } catch (e) { console.error('Could not read data file', e.message); process.exit(1) }
 }
-if (db.game.status === 'running') { db.game.status = 'paused'; db.game.pausedAt = Date.now() } // after a restart the admin must resume
+if (AUTO_START) {
+  if (db.game.status === 'paused') { db.game.pausedTotal += Date.now() - (db.game.pausedAt || Date.now()); db.game.pausedAt = 0; db.game.status = 'running' }
+  else if (db.game.status === 'lobby') { db.game.status = 'running'; db.game.light = 'green'; db.game.lightSince = Date.now() - (db.game.pausedTotal || 0); db.game.lightEndsAt = db.game.auto ? db.game.lightSince + (db.game.greenSec || 20) * 1000 : 0 }
+} else if (db.game.status === 'running') { db.game.status = 'paused'; db.game.pausedAt = Date.now() } // after a restart the admin must resume
 let saveT = null;
 function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 100) }
 let lazyT = null; function saveLazy() { if (!lazyT) lazyT = setTimeout(() => { lazyT = null; saveNow() }, 3000) } // arrangements: no need to rewrite the whole file on every drag
 function saveNow() {
   const data = JSON.stringify(db);
-  if (REDIS_URL && REDIS_TOKEN) {
-    fetch(REDIS_URL, { method: 'POST', headers: { Authorization: `Bearer ${REDIS_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify(['SET', REDIS_KEY, data]) }).catch(e => console.error('Redis save failed:', e.message));
+  if (mongoCol) {
+    const snap = JSON.parse(data);
+    writeChain = writeChain.then(() => mongoCol.replaceOne({ _id: 'state' }, { _id: 'state', db: snap, updatedAt: new Date() }, { upsert: true })).catch(e => console.error('MongoDB save failed:', e.message));
   }
   try { mkdirSync(path.dirname(DATA_FILE), { recursive: true }); const tmp = DATA_FILE + '.tmp'; writeFileSync(tmp, data); renameSync(tmp, DATA_FILE) }
   catch (e) {
@@ -47,6 +56,7 @@ function saveNow() {
       try { writeFileSync(DATA_FILE, data) } catch (e2) { console.error('save fallback failed:', e2.message); save() }
     } else { console.error('save failed:', e.message) }
   }
+  return writeChain;
 }
 const G = () => db.game;
 const byToken = new Map(Object.values(db.participants).map(p => [p.token, p]));
@@ -287,4 +297,8 @@ server.on('error', async e => {
   process.exit(1);
 });
 server.listen(PORT, () => console.log(`THE FINAL SEMICOLON server on http://localhost:${PORT}`));
-process.on('SIGINT', () => { saveNow(); process.exit(0) }); process.on('SIGTERM', () => { saveNow(); process.exit(0) });
+async function shutdown() {
+  try { await saveNow(); if (mongoClient) await mongoClient.close(); } catch { }
+  process.exit(0);
+}
+process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);

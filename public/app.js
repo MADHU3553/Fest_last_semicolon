@@ -638,7 +638,6 @@ function Admin(){
   useEffect(()=>{load();const t=setInterval(load,2000);return()=>clearInterval(t)},[]);
   async function login(){const r=await api('POST','/api/admin/login',{password:pw});setPw('');if(r.s===200){setErr('');load()}else setErr(r.s===429?'Too many attempts. Wait a few minutes.':'Incorrect password.')}
   async function logout(){await api('POST','/api/admin/logout');setAuth(false);setOv(null);setRows([])}
-  const act=async(action,extra)=>{await api('POST','/api/admin/game',{action,...extra});load()};
   const view=async id=>{const r=await api('GET','/api/admin/participants/'+id);if(r.s===200)setSel(r.j.participant)};
   const remove=async()=>{await api('DELETE','/api/admin/participants/'+del.id);setDel(null);load()};
   const SORTS={rank:(a,b)=>a.rank-b.rank,name:(a,b)=>a.name.localeCompare(b.name),reg:(a,b)=>a.reg.localeCompare(b.reg),score:(a,b)=>b.score-a.score,time:(a,b)=>(a.finished?0:1)-(b.finished?0:1)||a.seconds-b.seconds,set:(a,b)=>a.set.localeCompare(b.set)||a.rank-b.rank,started:(a,b)=>(a.startedAt||1e15)-(b.startedAt||1e15)};
@@ -651,21 +650,9 @@ function Admin(){
     <label style=${{marginTop:12}}>Password<input type="password" value=${pw} onInput=${e=>setPw(e.target.value)} onKeyDown=${e=>e.key==='Enter'&&login()} autocomplete="current-password"/></label>
     ${err&&html`<div class="fb no2" role="alert">${err}</div>`}
     <button class="primary big" disabled=${!pw} onClick=${login}>Open dashboard</button></div></div>`;
-  const g=ov?ov.game:null,st=g?g.status:'lobby',rem=g&&g.remainingMs!=null?Math.max(0,Math.ceil(g.remainingMs/1000)):null;
   return html`<div class="wrap" style=${{maxWidth:1100}}>
     <div class="top"><h2 class="disp" style=${{margin:0}}>Organiser dashboard</h2><div class="row"><a class="btn" href="/api/admin/export.csv" download>Export CSV</a><button onClick=${logout}>Log out</button></div></div>
     ${ov&&html`
-    <div class="card"><h2 class="disp">Game control · <span class=${'pill '+(st==='running'?(g.light==='red'?'r':'g'):'p')}>${st==='running'?g.light.toUpperCase()+' LIGHT'+(rem!=null?' · '+rem+'s':''):st.toUpperCase()}</span></h2>
-      <div class="row">
-        <button class="primary" disabled=${st!=='lobby'} onClick=${()=>act('start')}>Start event</button>
-        <button disabled=${st!=='running'} onClick=${()=>act('pause')}>Pause</button>
-        <button disabled=${st!=='paused'} onClick=${()=>act('resume')}>Resume</button>
-        <button disabled=${st!=='running'} onClick=${()=>act('light',{light:'green'})} style=${{borderColor:'var(--ok)',color:'var(--ok)'}}>Green light</button>
-        <button disabled=${st!=='running'} onClick=${()=>act('light',{light:'red'})} class="danger">Red light</button>
-        <button disabled=${st!=='closed'} onClick=${()=>act('reopen')}>Reopen lobby</button>
-        <button class="danger" disabled=${st==='closed'} onClick=${()=>confirm('Close the event? Active players are finished with their current answer.')&&act('close')}>Close event</button>
-      </div>
-    </div>
     <div class="stats" style=${{maxWidth:'none'}}>
       <div class="stat"><b>${ov.played}</b><span>Played</span></div><div class="stat"><b>${ov.completed}</b><span>Completed</span></div>
       <div class="stat"><b>${ov.active}</b><span>Active now</span></div><div class="stat"><b>${ov.highest}</b><span>Highest · avg ${ov.average}</span></div>
