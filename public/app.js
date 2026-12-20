@@ -223,10 +223,10 @@ function SetScreen({me,game,onStart,audioOn=true,onToggleAudio}){
       <h2 class="disp">Rules of the game</h2>
       <ul class="rules">
         <li>Ten questions, rising from Easy to the Final Boss, in Java or Python. Your questions are assigned to you at random.</li>
-        <li>You have <b>30 minutes in total</b>. The clock starts when you press Start and runs for all ten questions together.</li>
+        <li>You have <b>45 minutes in total</b>. The clock starts when you press Start and runs for all ten questions together.</li>
         <li>Arrange the shuffled lines of each program into the right order. Drag them, or use the arrows.</li>
         <li><b>Submitting is final.</b> You cannot return to a submitted question. If you submit all ten before time runs out, the game ends at once.</li>
-        <li>When the 30 minutes end, your current arrangement is submitted and unanswered questions score nothing.</li>
+        <li>When the 45 minutes end, your current arrangement is submitted and unanswered questions score nothing.</li>
         <li><b style=${{color:'var(--ok)'}}>Green light:</b> you may move lines and submit. <b style=${{color:'var(--bad)'}}>Red light:</b> do not touch anything. The clock keeps running. If you move or submit during a red light, you are penalised: you are frozen immediately for ${game&&game.penaltySec!=null?game.penaltySec:5} seconds.</li>
       </ul>
       <div class="tiers">${TN.map((n,i)=>html`<div key=${n}><b>${SYM[i]}</b>${n}</div>`)}</div>

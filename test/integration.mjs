@@ -1,7 +1,7 @@
 import {spawn} from 'node:child_process';
 import {rmSync,readFileSync} from 'node:fs';
 import {SETS} from '../server/questions.js';
-const PORT=3911,B='http://localhost:'+PORT,DATA='/tmp/fs_test_db.json',LIMIT_MS=1800*1000*0.02;
+const PORT=3911,B='http://localhost:'+PORT,DATA='/tmp/fs_test_db.json',LIMIT_MS=2700*1000*0.02;
 rmSync(DATA,{force:true});
 let srv;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function boot(){srv=spawn('node',['server/server.js'],{env:{...process.env,PORT,DATA_FILE:DATA,TIME_SCALE:'0.02'},stdio:'ignore'});for(let i=0;i<50;i++){try{await fetch(B+'/api/state');return}catch{await sleep(100)}}throw new Error('no boot')}

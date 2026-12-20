@@ -2,7 +2,7 @@
 // free: [[from,to,pre?]] = positions whose lines may appear in any order (pre = [[a,b]] means canonical line a before b).
 // alts: each entry is a list of [i,j] swaps giving an alternative valid ordering.
 const L=s=>s.replace(/^\n/,'').replace(/\n$/,'').split('\n');
-export const GAME_SECONDS=30*60; // one shared clock for all ten questions
+export const GAME_SECONDS=45*60; // one shared clock for all ten questions
 export const TIERS=[{name:'Easy',points:10},{name:'Medium',points:20},{name:'Hard',points:30},{name:'Very Hard',points:40},{name:'Hardest (Final Boss)',points:50}];
 const Q=(id,tier,lang,title,statement,input,output,lines,x={})=>({id,tier,lang,title,statement,input,output,lines:L(lines),free:x.free||[],alts:x.alts||[]});
 export const SETS={
