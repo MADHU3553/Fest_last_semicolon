@@ -628,16 +628,16 @@ function Game(){
 }
 
 function Admin(){
-  const[auth,setAuth]=useState(null),[pw,setPw]=useState(''),[err,setErr]=useState(''),[ov,setOv]=useState(null),[rows,setRows]=useState([]),[q,setQ]=useState(''),[set,setSet]=useState(''),[sel,setSel]=useState(null),[del,setDel]=useState(null),[cfg,setCfg]=useState(null),[sort,setSort]=useState('rank');
+  const[auth,setAuth]=useState(null),[pw,setPw]=useState(''),[err,setErr]=useState(''),[ov,setOv]=useState(null),[rows,setRows]=useState([]),[q,setQ]=useState(''),[set,setSet]=useState(''),[sel,setSel]=useState(null),[del,setDel]=useState(null),[sort,setSort]=useState('rank');
   const qs=useRef({});qs.current={q,set};const now=useNow(500);
   const load=async()=>{
     const a=await api('GET','/api/admin/overview');if(a.s===401){setAuth(false);return}if(a.s!==200)return;
-    setAuth(true);setOv(a.j);setCfg(c=>c||{greenSec:a.j.game.greenSec,redSec:a.j.game.redSec,penaltySec:a.j.game.penaltySec,auto:a.j.game.auto});
+    setAuth(true);setOv(a.j);
     const p=await api('GET','/api/admin/participants?q='+encodeURIComponent(qs.current.q)+'&set='+qs.current.set);if(p.s===200)setRows(p.j.participants);
   };
   useEffect(()=>{load();const t=setInterval(load,2000);return()=>clearInterval(t)},[]);
-  async function login(){const r=await api('POST','/api/admin/login',{password:pw});setPw('');if(r.s===200){setErr('');setCfg(null);load()}else setErr(r.s===429?'Too many attempts. Wait a few minutes.':'Incorrect password.')}
-  async function logout(){await api('POST','/api/admin/logout');setAuth(false);setOv(null);setRows([]);setCfg(null)}
+  async function login(){const r=await api('POST','/api/admin/login',{password:pw});setPw('');if(r.s===200){setErr('');load()}else setErr(r.s===429?'Too many attempts. Wait a few minutes.':'Incorrect password.')}
+  async function logout(){await api('POST','/api/admin/logout');setAuth(false);setOv(null);setRows([])}
   const act=async(action,extra)=>{await api('POST','/api/admin/game',{action,...extra});load()};
   const view=async id=>{const r=await api('GET','/api/admin/participants/'+id);if(r.s===200)setSel(r.j.participant)};
   const remove=async()=>{await api('DELETE','/api/admin/participants/'+del.id);setDel(null);load()};
@@ -665,12 +665,6 @@ function Admin(){
         <button disabled=${st!=='closed'} onClick=${()=>act('reopen')}>Reopen lobby</button>
         <button class="danger" disabled=${st==='closed'} onClick=${()=>confirm('Close the event? Active players are finished with their current answer.')&&act('close')}>Close event</button>
       </div>
-      ${cfg&&html`<div class="row" style=${{marginTop:12}}>
-        <label>Green seconds<input type="number" min="3" max="600" value=${cfg.greenSec} onInput=${e=>setCfg({...cfg,greenSec:e.target.value})}/></label>
-        <label>Red seconds<input type="number" min="3" max="600" value=${cfg.redSec} onInput=${e=>setCfg({...cfg,redSec:e.target.value})}/></label>
-        <label>Penalty seconds<input type="number" min="0" max="60" value=${cfg.penaltySec} onInput=${e=>setCfg({...cfg,penaltySec:e.target.value})}/></label>
-        <label style=${{flexDirection:'row',alignItems:'center'}}><input type="checkbox" checked=${cfg.auto} onChange=${e=>setCfg({...cfg,auto:e.target.checked})}/> Auto-cycle</label>
-        <button onClick=${()=>act('config',cfg)}>Apply</button></div>`}
     </div>
     <div class="stats" style=${{maxWidth:'none'}}>
       <div class="stat"><b>${ov.played}</b><span>Played</span></div><div class="stat"><b>${ov.completed}</b><span>Completed</span></div>

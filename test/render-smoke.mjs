@@ -25,7 +25,7 @@ run('AudioBtn off',()=>C.AudioBtn({audioOn:false,onToggle(){}}));
 for(const g of [game(),game({light:'red'}),game({status:'paused'}),game({status:'closed'}),game({status:'lobby'}),game({remainingMs:null})])run('Light '+g.status+g.light,()=>C.Light({game:g,gRecv:Date.now(),now:Date.now()}));
 const row=(o={})=>({id:'x',rank:1,name:'A',reg:'R1',college:'VVIT',branch:'CSE',email:'a@vvit.edu',mobile:'9876543210',set:'A',status:'completed',finished:true,timedOut:false,qi:9,score:240,correct:10,accuracy:100,seconds:900,penaltySec:5,startedAt:Date.now(),completedAt:Date.now(),questions:Array.from({length:10},(_,i)=>({id:'A'+i,ok:i%2===0,points:10,seconds:5,auto:false,title:'t',lang:'Java',tierName:'Easy'})),...o});
 const ov={game:game(),registered:5,played:3,completed:2,active:1,bySet:{A:2,B:1,C:0},highest:240,average:200,leaderboard:[]};
-const base={0:true,3:ov,4:[row(),row({id:'y',rank:2,status:'active',finished:false,college:'',branch:'',email:'',mobile:'',questions:[],score:0}),row({id:'z',rank:3,timedOut:true,score:0})],9:{greenSec:20,redSec:8,penaltySec:5,auto:true}};
+const base={0:true,3:ov,4:[row(),row({id:'y',rank:2,status:'active',finished:false,college:'',branch:'',email:'',mobile:'',questions:[],score:0}),row({id:'z',rank:3,timedOut:true,score:0})]};
 run('Admin dashboard',()=>C.Admin(),base);
 run('Admin detail+delete',()=>C.Admin(),{...base,7:row(),8:row()});
 run('Admin login',()=>C.Admin(),{0:false});run('Admin loading',()=>C.Admin(),{});
