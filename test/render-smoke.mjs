@@ -5,13 +5,14 @@ const st={i:0,ov:{}};
 const ctx={React:{useState:v=>{const i=st.i++;return[i in st.ov?st.ov[i]:(typeof v==='function'?v():v),()=>{}]},useEffect:()=>{},useRef:v=>({current:v}),createElement:()=>({})},
   htm:{bind:()=>(s,...v)=>({s,v})},ReactDOM:{createRoot:()=>({render(){}})},document:{body:{classList:{toggle(){}}},getElementById:()=>({})},
   localStorage:{getItem:()=>null,setItem(){},removeItem(){}},location:{pathname:'/'},EventSource:class{close(){}},fetch:async()=>({status:200,json:async()=>({})}),console,setInterval:()=>0,clearInterval(){},setTimeout:()=>0,clearTimeout(){},confirm:()=>true,Date,Math,JSON,Array,Object,Number,String,Promise};
-vm.createContext(ctx);vm.runInContext(src+'\nthis.__c={Welcome,SetScreen,Challenge,Final,Light,AudioBtn,Game,Admin,fmt};',ctx);
+vm.createContext(ctx);vm.runInContext(src+'\nthis.__c={Landing,Welcome,SetScreen,Challenge,Final,Light,AudioBtn,Game,Admin,fmt};',ctx);
 const C=ctx.__c;let bad=0,n=0;
 const run=(name,fn,ov={})=>{st.i=0;st.ov=ov;n++;try{const r=fn();if(!r)throw new Error('empty render')}catch(e){bad++;console.log('RENDER FAIL',name,e.message)}};
 const game=(o={})=>({status:'running',light:'green',remainingMs:9000,penaltySec:5,greenSec:20,redSec:8,auto:true,serverTime:Date.now(),...o});
 const q={n:3,tier:1,tierName:'Medium',points:20,lang:'Python',title:'T',statement:'S',example:{input:'1',output:'2'},lines:['a = 1','b = 2','print(a)']};
 const me=(o={})=>({id:'1',name:'N',reg:'R',college:'VVIT',branch:'CSE',email:'n@vvit.edu',mobile:'9876543210',status:'active',qi:2,total:10,answers:[{id:'A1',ok:true,points:10,seconds:5},{id:'A2',ok:false,points:0,seconds:9,auto:true}],score:10,correct:1,accuracy:10,seconds:14,timedOut:false,question:q,secondsLeft:1500,lockMs:0,...o});
 const cp=(m,g)=>({me:m,game:g,gRecv:Date.now(),recv:Date.now(),now:Date.now(),tok:'t',apply(){},refresh(){}});
+run('Landing',()=>C.Landing({onEnter(){}}));
 run('Welcome',()=>C.Welcome({onRegister:async()=>''}));
 for(const s of ['running','lobby','paused','closed'])run('SetScreen '+s,()=>C.SetScreen({me:me({status:'registered'}),game:game({status:s}),onStart(){}}));
 run('Challenge green',()=>C.Challenge(cp(me(),game())));

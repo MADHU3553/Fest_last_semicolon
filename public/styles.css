@@ -208,3 +208,17 @@ body.arena .sg-brand h1{text-shadow:0 1px 6px rgba(0,0,0,.5)}
 body.arena .rules li,body.arena .tiers div{color:#f3e7ea}
 body.arena .stage-panel{background:rgba(11,4,6,.88);border:1px solid var(--line);border-radius:16px;padding:24px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:760px;width:100%}
 @media(max-width:640px){.play-top{padding:6px 8px;gap:6px}.sg-brand{padding:5px 10px;gap:6px}.sg-brand-syms{display:none}.sg-brand-title{font-size:11px;letter-spacing:.08em}.sg-signal{padding:4px 5px 4px 10px;gap:6px}.sig-txt{font-size:11px;letter-spacing:.08em}.sig-sec{font-size:11px;padding:2px 7px;min-width:30px}.sig-lamps i{width:7px;height:7px}.sg-clock{padding:5px 10px;gap:4px}.clk-label{display:none}.clk-val{font-size:14px}.sg-audio{padding:6px 9px}.sg-audio .aud-txt{display:none}.play-panel{padding:12px;border-radius:14px}.hud-hide-sm{display:none}}
+
+/* Landing poster stage: locks 16:9 coordinates so ENTER stays centered between the hourglass semicolon and center player */
+.landing-page{position:fixed;inset:0;z-index:50;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#050203}
+.landing-top{position:fixed;top:max(12px,env(safe-area-inset-top,12px));right:max(12px,env(safe-area-inset-right,12px));z-index:60}
+.landing-stage{position:relative;flex:none;width:max(100vw,177.7778vh);height:max(100vh,56.25vw);width:max(100vw,177.7778dvh);height:max(100dvh,56.25vw);user-select:none}
+.landing-img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.enter-btn{position:absolute;left:50%;top:72.2%;transform:translate(-50%,-50%);z-index:2;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:11px 34px;border-radius:999px;border:1.5px solid rgba(255,95,152,.9);background:linear-gradient(180deg,rgba(237,27,118,.88),rgba(132,12,56,.92));color:#fff;font-size:clamp(13px,1.5vw,18px);font-weight:800;letter-spacing:.26em;text-indent:.26em;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 0 22px rgba(237,27,118,.72),0 0 46px rgba(237,27,118,.38),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;animation:enterGlow 2.2s ease-in-out infinite}
+.enter-btn:hover{transform:translate(-50%,-50%) scale(1.06);filter:brightness(1.1);box-shadow:0 0 28px rgba(255,61,138,.95),0 0 60px rgba(237,27,118,.6),inset 0 1px 0 rgba(255,255,255,.45)}
+.enter-btn:active{transform:translate(-50%,-50%) scale(.97)}
+.enter-ring{position:absolute;inset:-5px;border-radius:999px;border:1px solid rgba(255,110,164,.55);pointer-events:none;animation:enterRing 2.2s ease-out infinite}
+.enter-lbl{position:relative;z-index:1;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+@keyframes enterGlow{0%,100%{box-shadow:0 0 20px rgba(237,27,118,.68),0 0 42px rgba(237,27,118,.34),inset 0 1px 0 rgba(255,255,255,.32)}50%{box-shadow:0 0 30px rgba(255,61,138,.92),0 0 58px rgba(237,27,118,.52),inset 0 1px 0 rgba(255,255,255,.42)}}
+@keyframes enterRing{0%{transform:scale(1);opacity:.75}100%{transform:scale(1.18,1.38);opacity:0}}
+@media(max-width:640px){.enter-btn{padding:9px 26px;font-size:13px;letter-spacing:.22em;text-indent:.22em}}

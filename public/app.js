@@ -152,6 +152,25 @@ function Light({game,gRecv,now,lockMs=0,endAt=null}){
   </span>`;
 }
 
+function Landing({onEnter,audioOn=true,onToggleAudio}){
+  return html`<div class="landing-page">
+    <div class="landing-top">
+      <${AudioBtn} audioOn=${audioOn} onToggle=${onToggleAudio}/>
+    </div>
+    <div class="landing-stage">
+      <img class="landing-img" src="/landing.jpg" alt="The Final Semicolon — Every Line Matters. One Right Order. Perfect Execution."/>
+      <button
+        type="button"
+        class="enter-btn disp"
+        onClick=${()=>{GameAudio.unlock();onEnter()}}
+      >
+        <span class="enter-ring" aria-hidden="true"></span>
+        <span class="enter-lbl">ENTER</span>
+      </button>
+    </div>
+  </div>`;
+}
+
 function Welcome({onRegister,audioOn=true,onToggleAudio}){
   const[name,setName]=useState(''),[reg,setReg]=useState(''),[college,setCollege]=useState(''),[branch,setBranch]=useState(''),[email,setEmail]=useState(''),[mobile,setMobile]=useState(''),[err,setErr]=useState(''),[busy,setBusy]=useState(false);
   const ready=name.trim()&&reg.trim()&&college.trim()&&branch.trim()&&email.trim()&&mobile.trim();
@@ -365,6 +384,7 @@ function Final({me,onNext,audioOn=true,onToggleAudio}){
 
 function Game(){
   const[tok,setTok]=useState(()=>localStorage.getItem('fs_token')||''),
+       [entered,setEntered]=useState(false),
        [me,setMe]=useState(null),
        [recv,setRecv]=useState(0),
        [gState,setGState]=useState({g:null,recv:0}),
@@ -588,7 +608,9 @@ function Game(){
   };
 
   if(!tok)
-    return html`<${Welcome} onRegister=${register} audioOn=${audioOn} onToggleAudio=${toggleAudio}/>`;
+    return entered
+      ?html`<${Welcome} onRegister=${register} audioOn=${audioOn} onToggleAudio=${toggleAudio}/>`
+      :html`<${Landing} onEnter=${()=>setEntered(true)} audioOn=${audioOn} onToggleAudio=${toggleAudio}/>`;
 
   if(!me||!game)
     return html`<div class="stage"><div class="done disp">Loading…</div></div>`;
