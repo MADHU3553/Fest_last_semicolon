@@ -650,7 +650,7 @@ function Game(){
 }
 
 function Admin(){
-  const[auth,setAuth]=useState(null),[pw,setPw]=useState(''),[err,setErr]=useState(''),[ov,setOv]=useState(null),[rows,setRows]=useState([]),[q,setQ]=useState(''),[set,setSet]=useState(''),[sel,setSel]=useState(null),[del,setDel]=useState(null),[sort,setSort]=useState('rank'),[syncMsg,setSyncMsg]=useState('');
+  const[auth,setAuth]=useState(null),[pw,setPw]=useState(''),[err,setErr]=useState(''),[ov,setOv]=useState(null),[rows,setRows]=useState([]),[q,setQ]=useState(''),[set,setSet]=useState(''),[sel,setSel]=useState(null),[del,setDel]=useState(null),[sort,setSort]=useState('rank');
   const qs=useRef({});qs.current={q,set};const now=useNow(500);
   const load=async()=>{
     const a=await api('GET','/api/admin/overview');if(a.s===401){setAuth(false);return}if(a.s!==200)return;
@@ -662,7 +662,6 @@ function Admin(){
   async function logout(){await api('POST','/api/admin/logout');setAuth(false);setOv(null);setRows([])}
   const view=async id=>{const r=await api('GET','/api/admin/participants/'+id);if(r.s===200)setSel(r.j.participant)};
   const remove=async()=>{await api('DELETE','/api/admin/participants/'+del.id);setDel(null);load()};
-  const syncSheet=async()=>{setSyncMsg('Syncing…');const r=await api('POST','/api/admin/sync-sheet');setSyncMsg(r.s===200?`Synced ${r.j.count} rows to Google Sheet`:(r.j&&r.j.error==='SHEET_NOT_CONFIGURED'?'Set GOOGLE_SHEET_WEBHOOK_URL on Render first':'Sheet sync failed'));setTimeout(()=>setSyncMsg(''),5000)};
   const SORTS={rank:(a,b)=>a.rank-b.rank,name:(a,b)=>a.name.localeCompare(b.name),reg:(a,b)=>a.reg.localeCompare(b.reg),score:(a,b)=>b.score-a.score,time:(a,b)=>(a.finished?0:1)-(b.finished?0:1)||a.seconds-b.seconds,set:(a,b)=>a.set.localeCompare(b.set)||a.rank-b.rank,started:(a,b)=>(a.startedAt||1e15)-(b.startedAt||1e15)};
   const shown=rows.slice().sort(SORTS[sort]);
   const hm=t=>t?new Date(t).toLocaleTimeString():'–';
@@ -674,7 +673,7 @@ function Admin(){
     ${err&&html`<div class="fb no2" role="alert">${err}</div>`}
     <button class="primary big" disabled=${!pw} onClick=${login}>Open dashboard</button></div></div>`;
   return html`<div class="wrap" style=${{maxWidth:1100}}>
-    <div class="top"><h2 class="disp" style=${{margin:0}}>Organiser dashboard</h2><div class="row">${syncMsg&&html`<span class="note">${syncMsg}</span>`}<button onClick=${syncSheet}>Sync to Sheet</button><a class="btn" href="/api/admin/export.csv" download>Export CSV</a><button onClick=${logout}>Log out</button></div></div>
+    <div class="top"><h2 class="disp" style=${{margin:0}}>Organiser dashboard</h2><div class="row"><a class="btn" href="/api/admin/export.csv" download>Export CSV</a><button onClick=${logout}>Log out</button></div></div>
     ${ov&&html`
     <div class="stats" style=${{maxWidth:'none'}}>
       <div class="stat"><b>${ov.played}</b><span>Played</span></div><div class="stat"><b>${ov.completed}</b><span>Completed</span></div>

@@ -128,7 +128,7 @@ function grade(p, auto) {
   p.answers.push({ id: q.id, tier: q.tier, ok, points: ok ? t.points : 0, seconds: cum - lastCum(p), cum, auto: !!auto, at: Date.now() });
 }
 function finish(p, status, cum) { p.status = status; p.completedAt = Date.now(); p.finishSec = cum != null ? cum : lastCum(p); p.order = []; delete p.customLight; save(); syncToSheet(sheetRow(p, status)).catch(() => {}) }
-function submitCurrent(p) { grade(p, false); if (p.qi === NQ - 1) finish(p, 'completed'); else { p.qi++; p.order = shuffled(qOf(p)); save() } } // no way back to a submitted question
+function submitCurrent(p) { grade(p, false); if (p.qi === NQ - 1) finish(p, 'completed'); else { p.qi++; p.order = shuffled(qOf(p)); save(); syncToSheet(sheetRow(p, 'progress')).catch(() => {}) } } // no way back to a submitted question
 function settle(p) { // time up: grade the current arrangement, leave the rest unanswered, end the game
   if (p.status !== 'active' || elapsed(p) < LIMIT) return false;
   grade(p, true); p.timedOut = true; finish(p, 'completed', Math.round(LIMIT / 1000)); return true;
@@ -235,12 +235,6 @@ const server = http.createServer(async (req, res) => {
         for (const r of ranked()) rows.push([r.rank, r.playerNo, r.name, r.reg, r.college, r.branch, r.email, r.mobile, r.set, r.status, r.score, r.correct, r.accuracy, r.seconds, r.penaltySec, r.startedAt ? new Date(r.startedAt).toISOString() : '', r.completedAt ? new Date(r.completedAt).toISOString() : '', ...Array.from({ length: NQ }, (_, i) => r.questions[i] ? r.questions[i].points : '')]);
         res.writeHead(200, { ...SEC, 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="final_semicolon_results.csv"' }); return res.end(rows.map(r => r.map(csvCell).join(',')).join('\n'));
       }
-      if (p === '/api/admin/sync-sheet' && m === 'POST') {
-        if (!SHEET_WEBHOOK) return send(res, 400, { error: 'SHEET_NOT_CONFIGURED' });
-        const all = Object.values(db.participants).map(x => sheetRow(x, 'manual_sync'));
-        const out = await syncToSheet(all);
-        return out.ok ? send(res, 200, { ok: true, count: all.length }) : send(res, 502, { error: 'SHEET_SYNC_FAILED', detail: out.error || ('HTTP ' + out.status) });
-      }
       if (p === '/api/admin/game' && m === 'POST') {
         const b = await body(req), g = G(), a = b.action;
         if (a === 'start' && g.status === 'lobby') { g.status = 'running'; setLight('green', g.greenSec) }
@@ -291,7 +285,7 @@ const server = http.createServer(async (req, res) => {
       if (g.status !== 'running') return send(res, 409, { error: 'EVENT_NOT_RUNNING' });
       me.status = 'active'; me.startedAt = Date.now(); me.startV = vnow(); me.qi = 0; me.order = shuffled(qOf(me));
       if (g.auto) me.customLight = { light: 'green', since: me.startV, endsAt: me.startV + g.greenSec * 1000, redPenaltyMs: 0 };
-      save(); return send(res, 200, meView(me));
+      save(); syncToSheet(sheetRow(me, 'started')).catch(() => {}); return send(res, 200, meView(me));
     }
     if (p === '/api/move' || p === '/api/submit') {
       if (g.status !== 'running') return send(res, 423, { error: g.status === 'paused' ? 'EVENT_PAUSED' : 'EVENT_NOT_RUNNING' });
@@ -335,7 +329,10 @@ server.on('error', async e => {
   console.error(`\nTo free the port on Windows (PowerShell):\n  netstat -ano | findstr :${PORT}\n  taskkill /PID <number shown in the last column> /F\nOr start on another port:\n  $env:PORT=3002; npm start\nRun only ONE copy of the server per event: two copies would overwrite each other's results.`);
   process.exit(1);
 });
-server.listen(PORT, () => console.log(`THE FINAL SEMICOLON server on http://localhost:${PORT}`));
+server.listen(PORT, () => {
+  console.log(`THE FINAL SEMICOLON server on http://localhost:${PORT}`);
+  if (SHEET_WEBHOOK && Object.keys(db.participants).length) syncToSheet(Object.values(db.participants).map(p => sheetRow(p, 'startup_sync'))).catch(() => {});
+});
 async function shutdown() {
   try { await saveNow(); if (mongoClient) await mongoClient.close(); } catch { }
   process.exit(0);
